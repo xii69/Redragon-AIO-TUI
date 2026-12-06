@@ -78,6 +78,40 @@ def cmd_send(args):
         aio.close()
 
 
+def cmd_demo(args):
+    """Sweep every value from low to high so you can see how the screen reacts."""
+    from . import daemon
+    was_running = system.has_systemd() and system.service_active()
+    if was_running:
+        system.set_running(False)
+        print("(service paused during the demo)")
+    aio = None
+    try:
+        aio = daemon.connect(args.port or config.load().get("port", "auto"))
+        print(f"connected to {aio.port}; sweeping for ~{args.seconds}s, Ctrl+C stops")
+        steps = max(2, int(args.seconds / 0.5))
+        for i in range(steps):
+            # 0 -> 1 -> 0 triangle wave
+            t = 1 - abs(1 - 2 * i / (steps - 1))
+            v = (20 + 80 * t, 500 + 3000 * t, 300 + 2700 * t, 20 + 80 * t, 3000 * t)
+            aio.send_status(*v)
+            print("\rcpu {:5.1f}C  pump {:4.0f}  fan {:4.0f}  gpu {:5.1f}C  gpu-fan {:4.0f}".format(*v),
+                  end="", flush=True)
+            time.sleep(0.5)
+        print()
+    except KeyboardInterrupt:
+        print()
+    except OSError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    finally:
+        if aio:
+            aio.close()
+        if was_running:
+            system.set_running(True)
+            print("(service resumed)")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="redragon-aio",
                                 description="Drive the Redragon AIO cooler LCD on Linux. "
@@ -101,11 +135,14 @@ def main(argv=None):
     t.add_argument("gpu_temp", type=float)
     t.add_argument("gpu_fan", type=float)
     t.add_argument("--port")
+    dm = sub.add_parser("demo", help="sweep all values low -> high -> low to see how the screen reacts")
+    dm.add_argument("--seconds", type=float, default=30)
+    dm.add_argument("--port")
     args = p.parse_args(argv)
 
     handlers = {"daemon": cmd_daemon, "status": cmd_status, "sensors": cmd_sensors,
                 "install-service": cmd_install, "uninstall-service": cmd_uninstall,
-                "setup": cmd_setup, "send": cmd_send}
+                "setup": cmd_setup, "send": cmd_send, "demo": cmd_demo}
     if args.cmd in (None, "tui"):
         if not sys.stdout.isatty():
             p.error("the TUI needs a terminal; see `redragon-aio --help` for commands")

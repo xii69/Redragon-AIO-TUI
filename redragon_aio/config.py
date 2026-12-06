@@ -6,7 +6,9 @@ import os
 import tempfile
 
 FIELDS = ("cpu_temp", "pump", "cpu_fan", "gpu_temp", "gpu_fan")
-INTERVALS = (1, 2, 3, 5)
+# same three levels as the official app's "speed" slider
+INTERVALS = (5, 3, 1)  # Low → Mid → High; → in the TUI goes faster
+INTERVAL_LABELS = {1: "High", 3: "Mid", 5: "Low"}
 
 
 def config_dir() -> str:

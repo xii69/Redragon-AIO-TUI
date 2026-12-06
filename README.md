@@ -17,7 +17,7 @@ dashboard to pick which sensor goes where.
      CPU fan      975 rpm  ██████████░░░░░░░░░░░░░░░░░░░░   nct6799 · fan3
      GPU temp    41.0 °C   ████████████░░░░░░░░░░░░░░░░░░   amdgpu · edge
      GPU fan        0 rpm  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   amdgpu · fan1
-     Interval   ‹ 1 s ›                                     how often the screen is updated
+     Speed      ‹ High 1 s ›                                how often the screen updates
 ```
 
 - No dependencies: Python 3.9+ standard library only (curses).
@@ -74,7 +74,7 @@ Run `redragon-aio` to open the dashboard.
 |---|---|
 | `↑` `↓` | move between rows |
 | `enter` | choose the sensor for the selected field (or "Off", which sends 0) |
-| `←` `→` | change the update interval (1, 2, 3 or 5 s) |
+| `←` `→` | update speed: Low (5 s), Mid (3 s), High (1 s), the same levels as CpuTemp |
 | `s` | start / stop the background service |
 | `a` | turn start-at-login on / off |
 | `p` | permissions + fan sensor setup (asks for your sudo password) |
@@ -96,6 +96,7 @@ redragon-aio setup            udev rule + fan sensor driver (sudo)
 redragon-aio install-service  install, enable and start the user service
 redragon-aio uninstall-service
 redragon-aio send 50 2500 1000 45 800   send fixed values once (testing)
+redragon-aio demo             sweep all values low -> high -> low (pauses the service)
 ```
 
 ## Troubleshooting
@@ -122,6 +123,14 @@ proprietary driver doesn't expose fan RPM, so only the temperature is available 
 **ModemManager grabs the port.** On some distros ModemManager probes new serial
 devices. If the screen connects only sometimes, run
 `sudo systemctl disable --now ModemManager` (if you don't use a mobile modem).
+
+**Brightness.** CpuTemp 1.0.4 has no brightness control. Its only Low/Mid/High
+setting is the update speed, which this tool has too. If your version of the official app
+can change brightness, please open an issue with the app version.
+
+**The side bars only loop an animation.** CpuTemp sends nothing but the five values above,
+so the bars most likely animate on their own. Run `redragon-aio demo` and
+watch them; if yours react, please report it.
 
 ## Uninstall
 

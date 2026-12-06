@@ -17,7 +17,7 @@ FIELD_INFO = {
 ROWS = list(config.FIELDS) + ["interval"]
 STALE_AFTER = 6  # seconds without a daemon update => not connected
 
-KEYS = [("↑↓", "move"), ("enter", "source"), ("←→", "interval"), ("s", "start/stop"),
+KEYS = [("↑↓", "move"), ("enter", "source"), ("←→", "speed"), ("s", "start/stop"),
         ("a", "autostart"), ("p", "setup"), ("l", "logs"), ("r", "rescan"), ("q", "quit")]
 
 
@@ -143,9 +143,11 @@ class App:
             self.put(y, 2, "▸" if selected else " ", marker_attr)
             if row == "interval":
                 name_attr = curses.color_pair(C.SEL) if selected else curses.A_BOLD
-                self.put(y + 1, 4, " Interval ", name_attr)
-                self.put(y + 1, 16, f"‹ {int(self.cfg.get('interval', 1))} s ›", curses.color_pair(C.ACCENT))
-                self.put(y + 1, 30 + bar_w, "how often the screen is updated", curses.color_pair(C.DIM))
+                self.put(y + 1, 4, " Speed    ", name_attr)
+                iv = int(self.cfg.get('interval', 1))
+                self.put(y + 1, 16, f"‹ {config.INTERVAL_LABELS.get(iv, '')} {iv} s ›".replace("‹  ", "‹ "),
+                         curses.color_pair(C.ACCENT))
+                self.put(y + 1, 30 + bar_w, "how often the screen updates", curses.color_pair(C.DIM))
                 if selected:
                     self.put(y, 2, " ")
                     self.put(y + 1, 2, "▸", marker_attr)
@@ -308,7 +310,7 @@ class App:
                 i = (i - 1) % len(opts) if ch in (curses.KEY_LEFT, ord("h")) else (i + 1) % len(opts)
                 self.cfg["interval"] = opts[i]
                 config.save(self.cfg)
-                self.say(f"Interval → {opts[i]} s")
+                self.say(f"Update speed → {config.INTERVAL_LABELS.get(opts[i], '')} ({opts[i]} s)")
             elif ch in (10, 13, curses.KEY_ENTER, curses.KEY_RIGHT):
                 self.pick_source(ROWS[self.sel])
             elif ch == ord("s"):
