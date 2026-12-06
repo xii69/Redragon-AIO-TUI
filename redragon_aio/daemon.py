@@ -92,7 +92,8 @@ def run(verbose: bool = False):
             if verbose:
                 log("cpu {cpu_temp:.1f}C  pump {pump:.0f}  cpu-fan {cpu_fan:.0f}  "
                     "gpu {gpu_temp:.1f}C  gpu-fan {gpu_fan:.0f}".format(**v))
-            _sleep(float(cfg.get("interval", 1)), lambda: stop)
+            # wake early when the TUI changes the config, so a new speed applies at once
+            _sleep(float(cfg.get("interval", 1)), lambda: stop or config.mtime() != cfg_mtime)
         except OSError as e:
             msg = str(e)
             if state.get("error") != msg:
